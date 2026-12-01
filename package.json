@@ -44,7 +44,7 @@
     "@patternfly/react-icons": "^6.7.0",
     "@playwright/test": "^1.65.1",
     "@testing-library/dom": "^10.4.0",
-    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.20.7",
