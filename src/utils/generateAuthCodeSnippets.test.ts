@@ -153,6 +153,14 @@ describe('generateAuthCodeSnippets', () => {
     expect(snippets.go).toContain(String.raw`query.Set("api\r\nkey", "YOUR_API_KEY")`);
   });
 
+  it('keeps a __proto__ name as a property in the Node.js snippet', () => {
+    const query = generateAuthCodeSnippets(KEY, HOST, { queryString: { name: '__proto__' } });
+    const header = generateAuthCodeSnippets(KEY, HOST, { customHeader: { name: '__proto__' } });
+
+    expect(query.nodejs).toContain(`params: {\n    ['__proto__']: '${KEY}'\n  }`);
+    expect(header.nodejs).toContain(`headers: {\n    ['__proto__']: '${KEY}'\n  }`);
+  });
+
   it('renders a cookie instead of a header', () => {
     const snippets = generateAuthCodeSnippets(KEY, HOST, { cookie: { name: 'session' } });
 

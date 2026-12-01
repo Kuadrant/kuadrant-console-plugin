@@ -56,6 +56,9 @@ const shellString = (s: string): string =>
 const jsString = (s: string): string =>
   `'${s.replace(/[\\']/g, '\\$&').replace(/\n/g, '\\n').replace(/\r/g, '\\r')}'`;
 
+// A literal __proto__ key in an object literal sets the prototype instead of adding a property.
+const jsKey = (s: string): string => (s === '__proto__' ? `[${jsString(s)}]` : jsString(s));
+
 // A JSON string is also a valid double-quoted Python and Go string literal.
 const quotedString = (s: string): string => JSON.stringify(s);
 
@@ -79,7 +82,7 @@ const nodejsSnippet = (url: string, location: CredentialLocation): string => {
   switch (location.in) {
     case 'query':
       options = `  params: {
-    ${jsString(location.name)}: ${jsString(location.value)}
+    ${jsKey(location.name)}: ${jsString(location.value)}
   }`;
       break;
     case 'cookie':
@@ -89,7 +92,7 @@ const nodejsSnippet = (url: string, location: CredentialLocation): string => {
       break;
     default:
       options = `  headers: {
-    ${jsString(location.name)}: ${jsString(location.value)}
+    ${jsKey(location.name)}: ${jsString(location.value)}
   }`;
   }
 
