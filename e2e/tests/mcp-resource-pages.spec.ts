@@ -213,8 +213,7 @@ async function fillListener(page: import('@playwright/test').Page, value: string
 
 test.describe('MCP resource pages', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     await dismissConsoleTour(page);
   });
 

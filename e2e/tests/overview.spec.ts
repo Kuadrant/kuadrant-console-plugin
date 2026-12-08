@@ -11,8 +11,7 @@ import {
 // visible; the overview page reads the namespace from the URL param.
 test.describe('Overview dashboard', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     await dismissConsoleTour(page);
     await spaNavigate(page, `/kuadrant/overview/ns/${TEST_NAMESPACE}`);
     await waitForPermissionsLoaded(page);

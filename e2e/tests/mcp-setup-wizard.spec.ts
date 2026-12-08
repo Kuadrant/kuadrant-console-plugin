@@ -47,8 +47,7 @@ async function addListenerViaWizard(
 
 test.describe('MCP Management', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     await dismissConsoleTour(page);
   });
 
@@ -164,8 +163,7 @@ spec:
         manualRouteName = `e2e-mcp-manual-route-${uid()}`;
         manualExtensionName = `e2e-mcp-manual-ext-${uid()}`;
 
-        await page.goto(`/k8s/ns/${TEST_NAMESPACE}`);
-        await page.waitForLoadState('networkidle');
+        await page.goto(`/k8s/ns/${TEST_NAMESPACE}`, { waitUntil: 'domcontentloaded' });
         await dismissConsoleTour(page);
         await spaNavigate(page, '/kuadrant/mcp/setup-wizard');
 
@@ -264,8 +262,7 @@ spec:
     );
 
     test('next is disabled until a gateway is selected', { tag: '@nightly' }, async ({ page }) => {
-      await page.goto(`/k8s/ns/${TEST_NAMESPACE}`);
-      await page.waitForLoadState('networkidle');
+      await page.goto(`/k8s/ns/${TEST_NAMESPACE}`, { waitUntil: 'domcontentloaded' });
       await spaNavigate(page, '/kuadrant/mcp/setup-wizard');
 
       await expect(page.locator('[data-test="mcp-gateway-select"]')).toBeVisible({
@@ -332,8 +329,7 @@ spec:
 
     test('wizard flow with existing gateway', { tag: '@smoke' }, async ({ page }) => {
       // Set active namespace to the test namespace so the wizard watches resources there
-      await page.goto(`/k8s/ns/${namespace}`);
-      await page.waitForLoadState('networkidle');
+      await page.goto(`/k8s/ns/${namespace}`, { waitUntil: 'domcontentloaded' });
       await dismissConsoleTour(page);
       await spaNavigate(page, '/kuadrant/mcp/setup-wizard');
 
@@ -390,8 +386,7 @@ spec:
       const extName = `e2e-new-ext-${uid()}`;
 
       // Set active namespace to the test namespace so the wizard watches resources there
-      await page.goto(`/k8s/ns/${namespace}`);
-      await page.waitForLoadState('networkidle');
+      await page.goto(`/k8s/ns/${namespace}`, { waitUntil: 'domcontentloaded' });
       await dismissConsoleTour(page);
       await spaNavigate(page, '/kuadrant/mcp/setup-wizard');
 
@@ -476,8 +471,7 @@ spec:
 
     test('wizard flow with advanced broker settings', { tag: '@smoke' }, async ({ page }) => {
       // Set active namespace
-      await page.goto(`/k8s/ns/${namespace}`);
-      await page.waitForLoadState('networkidle');
+      await page.goto(`/k8s/ns/${namespace}`, { waitUntil: 'domcontentloaded' });
       await dismissConsoleTour(page);
       await spaNavigate(page, '/kuadrant/mcp/setup-wizard');
 
@@ -577,8 +571,7 @@ spec:
       { tag: '@smoke' },
       async ({ page }) => {
         // Set active namespace to gateway namespace so the wizard watches resources there
-        await page.goto(`/k8s/ns/${gwNamespace}`);
-        await page.waitForLoadState('networkidle');
+        await page.goto(`/k8s/ns/${gwNamespace}`, { waitUntil: 'domcontentloaded' });
         await dismissConsoleTour(page);
         await spaNavigate(page, '/kuadrant/mcp/setup-wizard');
 
@@ -654,8 +647,7 @@ spec:
         const extensionName = `e2e-draft-ext-${uid()}`;
         const routeName = `e2e-draft-route-${uid()}`;
 
-        await page.goto(`/k8s/ns/${namespace}`);
-        await page.waitForLoadState('networkidle');
+        await page.goto(`/k8s/ns/${namespace}`, { waitUntil: 'domcontentloaded' });
         await dismissConsoleTour(page);
         await spaNavigate(page, '/kuadrant/mcp/setup-wizard');
 
@@ -719,8 +711,7 @@ spec:
       async ({ page }) => {
         const gwName = `e2e-back-gw-${uid()}`;
 
-        await page.goto(`/k8s/ns/${namespace}`);
-        await page.waitForLoadState('networkidle');
+        await page.goto(`/k8s/ns/${namespace}`, { waitUntil: 'domcontentloaded' });
         await dismissConsoleTour(page);
         await spaNavigate(page, '/kuadrant/mcp/setup-wizard');
 
