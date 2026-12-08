@@ -21,8 +21,7 @@ if (process.env.MCP_INSPECTOR_E2E_REQUIRED === 'true' && !integrationExtension) 
 }
 
 async function openInspector(page, namespace: string): Promise<void> {
-  await page.goto(`/k8s/ns/${namespace}`);
-  await page.waitForLoadState('networkidle');
+  await page.goto(`/k8s/ns/${namespace}`, { waitUntil: 'domcontentloaded' });
   await dismissConsoleTour(page);
   await spaNavigate(page, '/mcp-inspector');
 }

@@ -8,8 +8,7 @@ import {
 
 test.describe('MCP Overview dashboard', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     await dismissConsoleTour(page);
     await navigateToMCPOverview(page, TEST_NAMESPACE);
     await waitForPermissionsLoaded(page);
