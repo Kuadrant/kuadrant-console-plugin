@@ -21,7 +21,7 @@ Checks `list` and `create` on each resource type. Checks run against the active 
 | `planpolicies` | `extensions.kuadrant.io` | `list` | Same as above. |
 | Each policy type | respective group | `create` | Enables that policy in the "Create Policy" dropdown. Disabled with tooltip if denied. |
 
-**Known limitation:** the overview page resolves `#ALL_NS#` to `default` for RBAC checks. Namespace-scoped users (with Roles, not ClusterRoles) will see "Access Denied" on all overview cards even if they have full permissions in their own namespace. Only users with ClusterRoles see the overview cards.
+When all-namespaces is selected, the page first checks `list` on `gateways` cluster-wide. If that check fails it redirects to `/kuadrant/overview/ns/default`, because the namespace bar reports `#ALL_NS#` on this route. Namespace-scoped users (with Roles, not ClusterRoles) will see "Access Denied" on `default` and must switch to their own namespace before the cards resolve. Only the gateway check drives the redirect: policy cards run their own permission checks, and the gateway health card is not RBAC gated.
 
 ## Policies page
 
@@ -127,7 +127,7 @@ rules:
   verbs: ["get", "list"]
 ```
 
-Note: this role grants access on the Policies page but **not** the Overview page (see known limitations).
+Note: this role grants access on the Policies page, and on the Overview page once `<namespace>` is selected. The all-namespaces overview redirects these users to `/kuadrant/overview/ns/default`, so they need to switch to `<namespace>` before the cards resolve (see known limitations).
 
 ### Platform engineer (full access across cluster)
 
@@ -175,16 +175,16 @@ Tests in `e2e/tests/rbac.spec.ts` verify every permission check above using four
 
 | Persona | Type | Permissions | Tests |
 |-|-|-|-|
-| `test-dev` | Role (kuadrant-test) | httproutes CRUD, gateways read | No policy access; overview Access Denied (namespace-scoped); topology denied |
-| `test-viewer` | Role (kuadrant-test) | authpolicies + ratelimitpolicies read-only, gateways + httproutes read-only | Tabs visible but create disabled; DNS/TLS tabs visible but content permission-gated; overview Access Denied (namespace-scoped) |
-| `test-devops` | Role (kuadrant-test) | authpolicies + ratelimitpolicies CRUD, gateways + httproutes read | Auth/RateLimit tabs + create enabled; DNS/TLS tabs visible but content permission-gated; overview Access Denied (namespace-scoped) |
-| `test-admin` | ClusterRole | All kuadrant + gateway resources CRUD, configmaps read | All tabs visible; all create enabled; overview cards visible; topology accessible |
+| `test-dev` | Role (kuadrant-test) | httproutes CRUD, gateways read | No policy access; overview redirects to ns/default (Access Denied there); cards visible after switching to kuadrant-test; topology denied |
+| `test-viewer` | Role (kuadrant-test) | authpolicies + ratelimitpolicies read-only, gateways + httproutes read-only | Tabs visible but create disabled; DNS/TLS tabs visible but content permission-gated; overview redirects to ns/default (Access Denied there); cards visible after switching to kuadrant-test |
+| `test-devops` | Role (kuadrant-test) | authpolicies + ratelimitpolicies CRUD, gateways + httproutes read | Auth/RateLimit tabs + create enabled; DNS/TLS tabs visible but content permission-gated; overview redirects to ns/default (Access Denied there); cards visible after switching to kuadrant-test |
+| `test-admin` | ClusterRole | All kuadrant + gateway resources CRUD, configmaps read | All tabs visible; all create enabled; stays on the all-namespaces overview with cards visible; topology accessible |
 
 ## Known limitations
 
 | Area | Limitation |
 |-|-|
-| Overview page | RBAC checks resolve `#ALL_NS#` to `default` namespace. Namespace-scoped users see "Access Denied" on all cards even if they have permissions in their own namespace. Only ClusterRole users see overview content. |
-| Overview - gateway health | The gateway health summary card watches gateways cluster-wide and is not gated by RBAC. It always shows 0/0/0 for users without cluster-wide gateway list. |
+| Overview page | The all-namespaces view requires cluster-wide permissions. Namespace-scoped users are redirected to a single-namespace view and cannot see an aggregate across every namespace they have access to. |
+| Overview - gateway health | The gateway health summary card is not gated by RBAC. It watches gateways in the active namespace, and cluster wide only on the all namespaces view. It shows 0/0/0 until the user is on a namespace where they can list gateways. |
 | Policies page - tabs | Individual policy tabs (DNS, TLS, Auth, etc.) are always visible in admin perspective. Users without `list` permission see a "no permission" message inside the tab, but the tab itself is not hidden. Only the "All Policies" view filters by RBAC. |
 | Policy Topology | The topology graph represents the full cluster. Namespace-scoped users can view it if granted `get` on the topology ConfigMap, but cannot filter it to their namespace. |

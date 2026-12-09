@@ -64,7 +64,8 @@ The plugin manages these Custom Resource Definitions (CRDs):
 
 ### MCP Resources
 12. **MCPGatewayExtension** (`mcp.kuadrant.io/v1`) - Extends a Gateway with MCP protocol support via an EnvoyFilter
-13. **ReferenceGrant** (`gateway.networking.k8s.io/v1beta1`) - Cross-namespace reference permissions for Gateway API resources
+13. **MCPServerRegistration** (`mcp.kuadrant.io/v1`) - Registers an MCP server (internal or external) behind an MCP-enabled Gateway
+14. **ReferenceGrant** (`gateway.networking.k8s.io/v1beta1`) - Cross-namespace reference permissions for Gateway API resources
 
 ## Common Patterns
 
@@ -146,7 +147,7 @@ METRICS_WORKLOAD_SUFFIX: "-openshift-default"
 - **APIProductAPIKeysTab**: API keys tab showing approved keys for the product
 - **APIKeyApprovalPage**: Admin interface for reviewing and approving API key requests
 - **MyAPIKeysPage**: User interface for requesting and managing API keys
-- **MCPOverviewPage**: MCP management dashboard with resource tables, status summaries, and a setup entry point
+- **MCPOverviewPage**: MCP management dashboard with health statistics, resource tables (MCPGatewayExtension, MCPServerRegistration, ReferenceGrant, attached HTTPRoutes), attached policies list, and RBAC-gated panels. Shows setup wizard entry point when no extensions exist.
 - **MCPSetupWizard**: Gateway and MCPGatewayExtension setup, with an optional HTTPRoute step when automatic HTTPRoute management is disabled
   - `MCPExtensionStep`: Step 2 form with Form/YAML tabs for configuring the MCPGatewayExtension
   - `MCPVerifyStep`: Final step (3 or 4) for sequential resource creation with live status watching
