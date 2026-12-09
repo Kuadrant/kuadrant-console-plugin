@@ -26,6 +26,10 @@ function resourceExists(kind: string, name: string, namespace: string): boolean 
   return kubectl(['get', kind, name, '-n', namespace, '--ignore-not-found', '-o', 'name']) !== '';
 }
 
+function getJsonPath(kind: string, name: string, namespace: string, path: string): string {
+  return kubectl(['get', kind, name, '-n', namespace, '-o', `jsonpath={${path}}`]);
+}
+
 function deleteNamespace(namespace: string): void {
   if (namespace) {
     try {
@@ -1118,7 +1122,7 @@ spec:
         // open the limit label and verify it loaded
         await expect(page.locator('text=default')).toBeVisible({ timeout: 10_000 });
 
-        // remove existing limit and add updated one
+        // add an updated limit alongside the existing default
         await page.getByRole('button', { name: 'Add Limit' }).click();
         await page.locator('#new-limit-name').fill('updated');
         await page.locator('#new-limit-value').fill('200');
@@ -1135,17 +1139,18 @@ spec:
           { timeout: 15_000 },
         );
 
+        // verify the new limit was added
         expect(
-          kubectl([
-            'get',
-            'tokenratelimitpolicy',
-            policyName,
-            '-n',
-            namespace,
-            '-o',
-            'jsonpath={.spec.limits.updated.rates[0].limit}',
-          ]),
+          getJsonPath('tokenratelimitpolicy', policyName, namespace, '.spec.limits.updated.rates[0].limit'),
         ).toBe('200');
+
+        // verify the existing default limit was preserved (both value and window)
+        expect(
+          getJsonPath('tokenratelimitpolicy', policyName, namespace, '.spec.limits.default.rates[0].limit'),
+        ).toBe('100');
+        expect(
+          getJsonPath('tokenratelimitpolicy', policyName, namespace, '.spec.limits.default.rates[0].window'),
+        ).toBe('1m');
       },
     );
   });
