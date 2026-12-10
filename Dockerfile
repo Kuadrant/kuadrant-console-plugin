@@ -28,7 +28,14 @@ RUN test -f ./dist/plugin-manifest.json && \
     echo "All required files are present."
 
 # Stage 2: Build the small asset server and MCP relay on the target architecture.
-FROM golang:1.27 AS go-builder
+FROM registry.access.redhat.com/ubi9/go-toolset:1.27 AS go-builder
+# go-toolset images run as a non-root user; root is needed to write /plugin-server
+# (same as the downstream Containerfile).
+USER root
+# Build with the image's Red Hat Go (same ubi9 go-toolset as the downstream build).
+# GOTOOLCHAIN=local stops Go from downloading an upstream toolchain; the build
+# fails if go.mod requires a newer Go than the image provides.
+ENV GOTOOLCHAIN=local
 
 WORKDIR /usr/src/app
 COPY go.mod ./

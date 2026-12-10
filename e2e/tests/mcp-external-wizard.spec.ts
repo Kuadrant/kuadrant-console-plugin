@@ -111,8 +111,7 @@ async function clickNext(page: Page): Promise<void> {
 
 test.describe('MCP External Registration Wizard', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     await dismissConsoleTour(page);
     await navigateToMCPOverview(page, TEST_NAMESPACE);
     await waitForPermissionsLoaded(page);
