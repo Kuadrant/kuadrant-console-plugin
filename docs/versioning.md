@@ -69,10 +69,11 @@ build compatible with older consoles.
 
 ## Plugin streams
 
-| Stream                  | OCP                                  | Release branch | Release  | `pluginAPI`  |
-| ----------------------- | ------------------------------------ | -------------- | -------- | ------------ |
-| React 18                | 4.22; 4.23 and 5.0 as future targets | `release-0.7`  | `v0.7.0` | `>=4.22.0-0` |
-| React 17 / PatternFly 6 | 4.20–4.21                            | `release-0.6`  | `v0.6.0` | `*`          |
+| Stream                  | OCP                                  | Release branch   | Release    | `pluginAPI`  |
+| ----------------------- | ------------------------------------ | ---------------- | ---------- | ------------ |
+| React 18                | 4.22; 4.23 and 5.0 as future targets | `release-0.7`    | `v0.7.0`   | `>=4.22.0-0` |
+| React 17 / PatternFly 6 | 4.20–4.21                            | `release-0.6`    | `v0.6.0`   | `*`          |
+| React 17 / PatternFly 5 | Below 4.20                           | `release-v0.1.5` | `v0.1.5-2` | `*`          |
 
 This follows the operator's [version-based image selection](https://github.com/Kuadrant/kuadrant-operator/pull/2183).
 
@@ -102,6 +103,23 @@ The variable suffixes name compatibility tiers:
   release tag or digest; the moving `:latest` image is for development.
 - `RELATED_IMAGE_CONSOLE_PLUGIN_SDK1`: the SDK 1.x / React 17 / PatternFly 6
   build for OCP 4.20–4.21.
+- `RELATED_IMAGE_CONSOLE_PLUGIN_PF5`: the PatternFly 5 build for OCP below
+  4.20.
+
+Each operator release line selects from its own plugin branches, and each
+RHCL minor is built downstream from one of those lines:
+
+| Operator branch | RHCL | OCP 4.22+     | OCP 4.20–4.21 | Below OCP 4.20   |
+| --------------- | ---- | ------------- | ------------- | ---------------- |
+| `release-1.6`   | 1.5  | `release-0.7` | `release-0.6` | `release-v0.1.5` |
+| `release-1.5`   | 1.4  | `release-0.4` | `release-0.4` | `release-v0.1.5` |
+| `release-1.4`   | 1.3  | `release-0.3` | `release-0.3` | `release-v0.1.5` |
+
+Operator and RHCL patch releases stay on these branches, so a fix for one of
+them can need more than one plugin branch. Exact versions can differ
+downstream: the [RHCL build](https://github.com/rh-api-management/rhcl-console-plugin-product-build)
+pins each plugin image separately, and an RHCL release may carry a different
+plugin patch version from the one the matching operator release names.
 
 For RHCL releases, use the corresponding downstream build's image digest
 in each variable. Include the same image references in the bundle's
