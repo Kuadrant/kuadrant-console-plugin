@@ -577,4 +577,27 @@ describe('formatMatchesForDisplay', () => {
       ]),
     ).toBe('GET, PathPrefix /api');
   });
+
+  it('formats header-only and query-only matches cleanly without a path', () => {
+    expect(
+      formatMatchesForDisplay([
+        {
+          id: 'm1',
+          pathType: '',
+          pathValue: '',
+          method: '',
+          headers: [{ id: 'h1', type: 'Exact', name: 'X-Env', value: 'prod' }],
+          queryParams: [],
+        },
+        {
+          id: 'm2',
+          pathType: '',
+          pathValue: '',
+          method: '',
+          headers: [],
+          queryParams: [{ id: 'q1', type: 'Exact', name: 'version', value: '2' }],
+        },
+      ]),
+    ).toBe('headers: X-Env=prod, query: version=2');
+  });
 });
