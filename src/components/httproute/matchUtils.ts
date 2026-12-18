@@ -103,20 +103,20 @@ export const parseMatchesFromYAML = (
   return yamlMatches
     .filter((match) => match != null)
     .map((match, matchIndex: number) => {
-      const hasPath = match.path != null;
+      const path = match.path;
       const hasMethod = VALID_METHODS.includes(match.method as HTTPRouteMethod);
       const hasHeaders = Array.isArray(match.headers) && match.headers.length > 0;
       const hasQueryParams = Array.isArray(match.queryParams) && match.queryParams.length > 0;
-      const shouldDefaultPath = !hasPath && !hasMethod && !hasHeaders && !hasQueryParams;
+      const shouldDefaultPath = !path && !hasMethod && !hasHeaders && !hasQueryParams;
 
-      const pathType: HTTPRoutePathType = hasPath
-        ? VALID_PATH_TYPES.includes(match.path?.type as HTTPRoutePathType)
-          ? (match.path!.type as HTTPRoutePathType)
+      const pathType: HTTPRoutePathType = path
+        ? VALID_PATH_TYPES.includes(path.type as HTTPRoutePathType)
+          ? (path.type as HTTPRoutePathType)
           : 'PathPrefix'
         : shouldDefaultPath
           ? 'PathPrefix'
           : '';
-      const pathValue = hasPath ? stringOr(match.path?.value, '/') : shouldDefaultPath ? '/' : '';
+      const pathValue = path ? stringOr(path.value, '/') : shouldDefaultPath ? '/' : '';
 
       return {
         id: `match-${Date.now()}-${matchIndex}`,

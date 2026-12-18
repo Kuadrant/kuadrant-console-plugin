@@ -316,6 +316,15 @@ export const HTTPRouteRuleWizard: React.FC<HTTPRouteRuleWizardProps> = ({
                     'Defines the criteria for a request to match this rule. If multiple matches are specified, they are OR ed. If omitted, this rule matches all requests.',
                   )}
                 </p>
+                {!validateMatchesStep(currentRule) && (
+                  <FormHelperText>
+                    <HelperText>
+                      <HelperTextItem variant="error">
+                        {t('Set at least a path, method, header or query parameter')}
+                      </HelperTextItem>
+                    </HelperText>
+                  </FormHelperText>
+                )}
               </div>
 
               <Tabs
@@ -418,6 +427,7 @@ export const HTTPRouteRuleWizard: React.FC<HTTPRouteRuleWizardProps> = ({
                             <TextInput
                               id={`path-value-${index}`}
                               value={match.pathValue}
+                              isDisabled={!match.pathType}
                               onChange={(_, value) => {
                                 let newValue = value;
                                 if (match.pathType !== 'RegularExpression') {
