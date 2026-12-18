@@ -600,4 +600,24 @@ describe('formatMatchesForDisplay', () => {
       ]),
     ).toBe('headers: X-Env=prod, query: version=2');
   });
+
+  it('uses the translation function for header and query labels when provided', () => {
+    const t = (key: string) => ({ headers: 'en-têtes', query: 'requête' })[key] ?? key;
+
+    expect(
+      formatMatchesForDisplay(
+        [
+          {
+            id: 'm1',
+            pathType: '',
+            pathValue: '',
+            method: '',
+            headers: [{ id: 'h1', type: 'Exact', name: 'X-Env', value: 'prod' }],
+            queryParams: [{ id: 'q1', type: 'Exact', name: 'version', value: '2' }],
+          },
+        ],
+        t,
+      ),
+    ).toBe('en-têtes: X-Env=prod / requête: version=2');
+  });
 });

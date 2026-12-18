@@ -745,7 +745,7 @@ export const HTTPRouteRuleWizard: React.FC<HTTPRouteRuleWizardProps> = ({
                     {currentRule.matches.length === 1 ? t('match') : t('matches')}
                   </div>
                   <div style={{ color: 'var(--pf-v6-global--Color--200)' }}>
-                    {formatMatchesForDisplay(currentRule.matches)}
+                    {formatMatchesForDisplay(currentRule.matches, t)}
                   </div>
                 </>
               ) : (

@@ -163,6 +163,9 @@ export const validateMatchesInRule = (matches: HTTPRouteMatch[]): boolean => {
   );
 };
 
+type TranslateFn = (key: string) => string;
+const identity = (key: string) => key;
+
 const formatKeyValueCriteria = (
   items: Array<{ name: string; value: string }> | undefined,
   label: string,
@@ -173,7 +176,10 @@ const formatKeyValueCriteria = (
   return formatted.length > 0 ? `${label}: ${formatted.join(' & ')}` : '';
 };
 
-export const formatMatchesForDisplay = (matches: HTTPRouteMatch[]): string => {
+export const formatMatchesForDisplay = (
+  matches: HTTPRouteMatch[],
+  t: TranslateFn = identity,
+): string => {
   if (!matches || matches.length === 0) {
     return '—';
   }
@@ -182,8 +188,8 @@ export const formatMatchesForDisplay = (matches: HTTPRouteMatch[]): string => {
     .map((match) => {
       const pathPart =
         match.pathType && match.pathValue ? `${match.pathType} ${match.pathValue}` : '';
-      const headerPart = formatKeyValueCriteria(match.headers, 'headers');
-      const queryPart = formatKeyValueCriteria(match.queryParams, 'query');
+      const headerPart = formatKeyValueCriteria(match.headers, t('headers'));
+      const queryPart = formatKeyValueCriteria(match.queryParams, t('query'));
       const parts = [pathPart, match.method || '', headerPart, queryPart].filter(Boolean);
       return parts.length > 0 ? parts.join(' / ') : '—';
     })

@@ -733,7 +733,7 @@ const HTTPRouteCreatePage: React.FC<HTTPRouteCreatePageProps> = ({
                                       : 'var(--pf-v6-global--Color--200)',
                                 }}
                               >
-                                {formatMatchesForDisplay(rule.matches)}
+                                {formatMatchesForDisplay(rule.matches, t)}
                               </span>
                             </Td>
                             <Td dataLabel={t('Filters')}>
