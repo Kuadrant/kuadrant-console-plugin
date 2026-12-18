@@ -26,7 +26,7 @@ import { HTTPRouteMatch, HTTPRouteHeader, HTTPRouteQueryParam } from './types';
 import FilterActions from './filters/FilterActions';
 import { HTTPRouteFilter } from './filters/filterTypes';
 import { validateFiltersStep, getFilterSummary } from './filters/filterUtils';
-import { formatMatchesForDisplay } from './matchUtils';
+import { formatMatchesForDisplay, validateMatchesInRule } from './matchUtils';
 import { validateRequired, validateK8sName, validatePort } from '../../utils/validation';
 
 interface HTTPRouteRuleWizardProps {
@@ -52,10 +52,7 @@ interface HTTPRouteRuleWizardProps {
 }
 
 const validateMatchesStep = (currentRule: { matches: HTTPRouteMatch[] }): boolean => {
-  if (currentRule.matches.length === 0) {
-    return true;
-  }
-  return currentRule.matches.every((match) => !!match.pathType && !!match.method);
+  return validateMatchesInRule(currentRule.matches);
 };
 
 export const HTTPRouteRuleWizard: React.FC<HTTPRouteRuleWizardProps> = ({
@@ -140,7 +137,7 @@ export const HTTPRouteRuleWizard: React.FC<HTTPRouteRuleWizardProps> = ({
     const newMatch: HTTPRouteMatch = {
       id: `match-${Date.now().toString(36)}`,
       pathType: '',
-      pathValue: '/',
+      pathValue: '',
       method: '',
       headers: [],
       queryParams: [],
@@ -319,6 +316,15 @@ export const HTTPRouteRuleWizard: React.FC<HTTPRouteRuleWizardProps> = ({
                     'Defines the criteria for a request to match this rule. If multiple matches are specified, they are OR ed. If omitted, this rule matches all requests.',
                   )}
                 </p>
+                {!validateMatchesStep(currentRule) && (
+                  <FormHelperText>
+                    <HelperText>
+                      <HelperTextItem variant="error">
+                        {t('Set at least a path, method, header or query parameter')}
+                      </HelperTextItem>
+                    </HelperText>
+                  </FormHelperText>
+                )}
               </div>
 
               <Tabs
@@ -385,19 +391,23 @@ export const HTTPRouteRuleWizard: React.FC<HTTPRouteRuleWizardProps> = ({
                             marginBottom: '16px',
                           }}
                         >
-                          <FormGroup
-                            label={t('Path type')}
-                            isRequired
-                            fieldId={`path-type-${index}`}
-                          >
+                          <FormGroup label={t('Path type')} fieldId={`path-type-${index}`}>
                             <FormSelect
                               id={`path-type-${index}`}
                               value={match.pathType}
                               onChange={(_, value) => {
+                                const nextPathType = value as HTTPRouteMatch['pathType'];
+                                const nextPathValue =
+                                  nextPathType === ''
+                                    ? ''
+                                    : match.pathValue === '' && nextPathType !== 'RegularExpression'
+                                      ? '/'
+                                      : match.pathValue;
                                 const updatedMatches = [...currentRule.matches];
                                 updatedMatches[index] = {
                                   ...match,
-                                  pathType: value as HTTPRouteMatch['pathType'],
+                                  pathType: nextPathType,
+                                  pathValue: nextPathValue,
                                 };
                                 setCurrentRule({ ...currentRule, matches: updatedMatches });
                               }}
@@ -417,6 +427,7 @@ export const HTTPRouteRuleWizard: React.FC<HTTPRouteRuleWizardProps> = ({
                             <TextInput
                               id={`path-value-${index}`}
                               value={match.pathValue}
+                              isDisabled={!match.pathType}
                               onChange={(_, value) => {
                                 let newValue = value;
                                 if (match.pathType !== 'RegularExpression') {
@@ -434,11 +445,7 @@ export const HTTPRouteRuleWizard: React.FC<HTTPRouteRuleWizardProps> = ({
                           </FormGroup>
                         </div>
                         <div style={{ marginBottom: '16px' }}>
-                          <FormGroup
-                            label={t('HTTP method')}
-                            isRequired
-                            fieldId={`http-method-${index}`}
-                          >
+                          <FormGroup label={t('HTTP method')} fieldId={`http-method-${index}`}>
                             <FormSelect
                               id={`http-method-${index}`}
                               value={match.method || ''}
@@ -748,7 +755,7 @@ export const HTTPRouteRuleWizard: React.FC<HTTPRouteRuleWizardProps> = ({
                     {currentRule.matches.length === 1 ? t('match') : t('matches')}
                   </div>
                   <div style={{ color: 'var(--pf-v6-global--Color--200)' }}>
-                    {formatMatchesForDisplay(currentRule.matches)}
+                    {formatMatchesForDisplay(currentRule.matches, t)}
                   </div>
                 </>
               ) : (
