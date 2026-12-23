@@ -47,7 +47,7 @@ Navigate to <http://localhost:9000> and click "Kuadrant" in the left sidebar men
 
 [oinc](https://github.com/jasonmadigan/oinc) (OKD in a container) provides a lightweight OpenShift-compatible cluster locally with the console built in. This sets up a full environment with Kuadrant, Istio, cert-manager, and the OpenShift console, with hot reloading for plugin development.
 
-Prerequisites: [oinc v0.7.2 or newer](https://github.com/jasonmadigan/oinc/releases/tag/v0.7.2), [kubectl](https://kubernetes.io/docs/tasks/tools/), [jq](https://jqlang.org/download/), Docker or podman, Node.js.
+Prerequisites: [oinc v0.7.4 or newer](https://github.com/jasonmadigan/oinc/releases/tag/v0.7.4), [kubectl](https://kubernetes.io/docs/tasks/tools/), [jq](https://jqlang.org/download/), Docker or podman, Node.js.
 
 ```bash
 make oinc                   # create cluster + start plugin dev server with hot reload
@@ -89,6 +89,11 @@ the Kubernetes manifests.
 Version 0.5.3 fixes [MCP Gateway address assignment with scoped MetalLB](https://github.com/jasonmadigan/oinc/pull/39).
 Setup configures the demo Gateway's generated Service with the required
 `oinc.io/metallb` class and waits for the Gateway to be programmed.
+
+Version 0.7.4 [pulls Istio from Docker Hub](https://github.com/jasonmadigan/oinc/pull/53),
+as Istio retired Sail's default registries on 16 December 2026. A cluster that
+an earlier oinc created since then has istiod stuck in `ImagePullBackOff`;
+recreate it with `make oinc-teardown`, then `make oinc`.
 
 For an existing cluster created without the MCP addon, upgrade oinc and run
 `oinc addon install kuadrant@latest,mcp-gateway` to add the missing instance
