@@ -8518,15 +8518,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"i18next@npm:^27.2.12":
-  version: 27.2.12
-  resolution: "i18next@npm:27.2.12"
+"i18next@npm:^27.2.15":
+  version: 27.2.15
+  resolution: "i18next@npm:27.2.15"
   peerDependencies:
     typescript: ^5 || ^6 || ^7
   peerDependenciesMeta:
     typescript:
       optional: true
-  checksum: 10c0/9464185678b0f7c31bd99f290d62fb273698f57e92518a58d76727455c97aa6e6f1f3df49a7dc1e13fcaa336348452be8dfdcec5d63163a21bd969849b6311bd
+  checksum: 10c0/07ec909db84b1d38efab0e8f7f744c0f128b2d74830dc03bb9670ac4985802451b1c65cefd9dd40b58ddfdb0e1e2fffe39e3049f279a84ac72a34b57a52c5397
   languageName: node
   linkType: hard
 
@@ -9936,14 +9936,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"js-yaml@npm:^5.6.0":
-  version: 5.6.0
-  resolution: "js-yaml@npm:5.6.0"
+"js-yaml@npm:^5.6.1":
+  version: 5.6.1
+  resolution: "js-yaml@npm:5.6.1"
   dependencies:
     argparse: "npm:^3.0.3"
   bin:
     js-yaml: bin/js-yaml.mjs
-  checksum: 10c0/ce17a1209c69bdba8725dda4e9a2067eba89461dda23ed24cdfec7dab968b39e5fe1610c5d3cf2ab28588a2c93744ca270bbeb6f50dc618f076e5bd10c94e7fd
+  checksum: 10c0/6b73683797aa43b6cc2aacbf6ab1fb1e3e59d9731ebf83d516921ccb2c5b05f19d4ccd296be8b2d3a70d517182cf68acb69a995bc1925cdf284442b16da36fc9
   languageName: node
   linkType: hard
 
@@ -10261,11 +10261,11 @@ __metadata:
     eslint-plugin-react: "npm:^7.37.5"
     graphlib: "npm:^2.1.8"
     graphlib-dot: "npm:^0.6.4"
-    i18next: "npm:^27.2.12"
+    i18next: "npm:^27.2.15"
     i18next-parser: "npm:^9.4.0"
     jest: "npm:^30.5.2"
     jest-environment-jsdom: "npm:^30.5.2"
-    js-yaml: "npm:^5.6.0"
+    js-yaml: "npm:^5.6.1"
     pluralize: "npm:^8.0.0"
     prettier: "npm:^3.10.2"
     react: "npm:^18.0.0"
