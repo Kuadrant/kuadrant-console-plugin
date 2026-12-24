@@ -69,3 +69,22 @@ it('restores the standalone form after closing and reopening a rule', () => {
     within(screen.getByRole('dialog')).getByRole('heading', { name: 'Matches' }),
   ).toBeInTheDocument();
 });
+
+it('allows advancing with a method-only match when path type is cleared', () => {
+  render(<HTTPRouteCreatePage />);
+  fireEvent.click(screen.getByRole('button', { name: 'Add rule' }));
+
+  const ruleDialog = screen.getByRole('dialog', { name: 'Add rule' });
+  fireEvent.change(within(ruleDialog).getByLabelText('Select path type'), {
+    target: { value: '' },
+  });
+  fireEvent.change(
+    within(ruleDialog).getByLabelText('HTTP method', { selector: 'select', exact: false }),
+    { target: { value: 'GET' } },
+  );
+
+  const nextButton = within(ruleDialog).getByRole('button', { name: 'Next' });
+  expect(nextButton).toBeEnabled();
+  fireEvent.click(nextButton);
+  expect(within(ruleDialog).getByRole('heading', { name: 'Filters' })).toBeInTheDocument();
+});

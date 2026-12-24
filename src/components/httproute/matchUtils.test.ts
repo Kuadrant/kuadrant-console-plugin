@@ -62,6 +62,21 @@ describe('generateMatchesForYAML', () => {
     ]);
   });
 
+  it('omits path when pathType and pathValue are empty for method-only matches', () => {
+    const matches: HTTPRouteMatch[] = [
+      {
+        id: 'match-1',
+        pathType: '',
+        pathValue: '',
+        method: 'GET',
+        headers: [],
+        queryParams: [],
+      },
+    ];
+
+    expect(generateMatchesForYAML(matches)).toEqual([{ method: 'GET' }]);
+  });
+
   it('includes headers when present with valid name and value', () => {
     const matches: HTTPRouteMatch[] = [
       {
@@ -319,6 +334,30 @@ describe('parseMatchesFromYAML', () => {
     expect(result[0].pathValue).toBe('/');
   });
 
+  it('does not inject default path for method-only, header-only, or query-only matches', () => {
+    const yamlMatches = [
+      { method: 'GET' },
+      { headers: [{ type: 'Exact', name: 'X-Env', value: 'prod' }] },
+      { queryParams: [{ type: 'Exact', name: 'version', value: '2' }] },
+    ];
+
+    const result = parseMatchesFromYAML(yamlMatches);
+
+    expect(result[0].pathType).toBe('');
+    expect(result[0].pathValue).toBe('');
+    expect(result[0].method).toBe('GET');
+
+    expect(result[1].pathType).toBe('');
+    expect(result[1].pathValue).toBe('');
+    expect(result[1].headers).toHaveLength(1);
+
+    expect(result[2].pathType).toBe('');
+    expect(result[2].pathValue).toBe('');
+    expect(result[2].queryParams).toHaveLength(1);
+
+    expect(generateMatchesForYAML([result[0]])).toEqual([{ method: 'GET' }]);
+  });
+
   it('provides default type for headers missing type', () => {
     const yamlMatches = [
       {
@@ -439,6 +478,38 @@ describe('validateMatchesInRule', () => {
 
     expect(validateMatchesInRule(matches)).toBe(true);
   });
+
+  it('returns true for method-only, header-only, and query-only matches without a path', () => {
+    expect(
+      validateMatchesInRule([
+        { id: 'm1', pathType: '', pathValue: '', method: 'DELETE', headers: [], queryParams: [] },
+        {
+          id: 'm2',
+          pathType: '',
+          pathValue: '',
+          method: '',
+          headers: [{ id: 'h1', type: 'Exact', name: 'X-Env', value: 'prod' }],
+          queryParams: [],
+        },
+        {
+          id: 'm3',
+          pathType: '',
+          pathValue: '',
+          method: '',
+          headers: [],
+          queryParams: [{ id: 'q1', type: 'Exact', name: 'debug', value: 'true' }],
+        },
+      ]),
+    ).toBe(true);
+  });
+
+  it('returns false when match has no path, method, headers, or queryParams', () => {
+    expect(
+      validateMatchesInRule([
+        { id: 'm1', pathType: '', pathValue: '', method: '', headers: [], queryParams: [] },
+      ]),
+    ).toBe(false);
+  });
 });
 
 // ── formatMatchesForDisplay ──────────────────────────────────────────────────
@@ -489,5 +560,64 @@ describe('formatMatchesForDisplay', () => {
     ];
 
     expect(formatMatchesForDisplay(matches)).toBe('PathPrefix /api / GET, Exact /users / POST');
+  });
+
+  it('formats method-only and path-only matches cleanly', () => {
+    expect(
+      formatMatchesForDisplay([
+        { id: 'm1', pathType: '', pathValue: '', method: 'GET', headers: [], queryParams: [] },
+        {
+          id: 'm2',
+          pathType: 'PathPrefix',
+          pathValue: '/api',
+          method: '',
+          headers: [],
+          queryParams: [],
+        },
+      ]),
+    ).toBe('GET, PathPrefix /api');
+  });
+
+  it('formats header-only and query-only matches cleanly without a path', () => {
+    expect(
+      formatMatchesForDisplay([
+        {
+          id: 'm1',
+          pathType: '',
+          pathValue: '',
+          method: '',
+          headers: [{ id: 'h1', type: 'Exact', name: 'X-Env', value: 'prod' }],
+          queryParams: [],
+        },
+        {
+          id: 'm2',
+          pathType: '',
+          pathValue: '',
+          method: '',
+          headers: [],
+          queryParams: [{ id: 'q1', type: 'Exact', name: 'version', value: '2' }],
+        },
+      ]),
+    ).toBe('headers: X-Env=prod, query: version=2');
+  });
+
+  it('uses the translation function for header and query labels when provided', () => {
+    const t = (key: string) => ({ headers: 'en-têtes', query: 'requête' })[key] ?? key;
+
+    expect(
+      formatMatchesForDisplay(
+        [
+          {
+            id: 'm1',
+            pathType: '',
+            pathValue: '',
+            method: '',
+            headers: [{ id: 'h1', type: 'Exact', name: 'X-Env', value: 'prod' }],
+            queryParams: [{ id: 'q1', type: 'Exact', name: 'version', value: '2' }],
+          },
+        ],
+        t,
+      ),
+    ).toBe('en-têtes: X-Env=prod / requête: version=2');
   });
 });
