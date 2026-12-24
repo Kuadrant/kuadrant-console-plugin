@@ -95,6 +95,7 @@ const dnsValues: Value[] = [['- name: aws-credentials', '-']];
 const planValues: Value[] = [
   [docs.plans, '  plans:\n    -\n'],
   [docs.plans, '  plans:\n    - tier: gold\n'],
+  [docs.plans, '  plans:\n    - tier: gold\n      limits: null\n'],
   [docs.plans, '  plans: x\n'],
 ];
 

@@ -70,6 +70,22 @@ interface Plan {
   limits: PlanLimit;
 }
 
+const normalizePlans = (rawPlans: unknown): Plan[] => {
+  if (!Array.isArray(rawPlans)) {
+    return [{ tier: '', predicate: '', limits: { daily: null } }];
+  }
+
+  return recordArray(rawPlans).map((plan): Plan => {
+    const limits = asRecord(plan.limits);
+    return {
+      tier: stringOr(plan.tier, ''),
+      predicate: stringOr(plan.predicate, ''),
+      // limit values pass through as typed, for the API to check
+      limits: { ...limits, custom: recordArray(limits.custom) },
+    };
+  });
+};
+
 const KuadrantPlanPolicyCreatePage: React.FC = () => {
   const { t } = useTranslation('plugin__kuadrant-console-plugin');
   const [createView, setCreateView] = React.useState<'form' | 'yaml'>('form');
@@ -149,16 +165,18 @@ const KuadrantPlanPolicyCreatePage: React.FC = () => {
         plans: plans
           .filter((p) => p.tier !== '')
           .map((p) => {
+            const planLimits = p.limits ?? {};
             const limits: Record<string, unknown> = {};
-            if (p.limits.daily !== null && p.limits.daily !== undefined)
-              limits.daily = p.limits.daily;
-            if (p.limits.weekly !== null && p.limits.weekly !== undefined)
-              limits.weekly = p.limits.weekly;
-            if (p.limits.monthly !== null && p.limits.monthly !== undefined)
-              limits.monthly = p.limits.monthly;
-            if (p.limits.yearly !== null && p.limits.yearly !== undefined)
-              limits.yearly = p.limits.yearly;
-            if (p.limits.custom && p.limits.custom.length > 0) limits.custom = p.limits.custom;
+            if (planLimits.daily !== null && planLimits.daily !== undefined)
+              limits.daily = planLimits.daily;
+            if (planLimits.weekly !== null && planLimits.weekly !== undefined)
+              limits.weekly = planLimits.weekly;
+            if (planLimits.monthly !== null && planLimits.monthly !== undefined)
+              limits.monthly = planLimits.monthly;
+            if (planLimits.yearly !== null && planLimits.yearly !== undefined)
+              limits.yearly = planLimits.yearly;
+            if (planLimits.custom && planLimits.custom.length > 0)
+              limits.custom = planLimits.custom;
             return {
               tier: p.tier,
               predicate: p.predicate,
@@ -229,9 +247,7 @@ const KuadrantPlanPolicyCreatePage: React.FC = () => {
             kind: (planPolicyUpdate.spec?.targetRef?.kind as TargetRef['kind']) || 'HTTPRoute',
             name: planPolicyUpdate.spec?.targetRef?.name || '',
           });
-          setPlans(
-            planPolicyUpdate.spec?.plans || [{ tier: '', predicate: '', limits: { daily: null } }],
-          );
+          setPlans(normalizePlans(planPolicyUpdate.spec?.plans));
           hasInitializedFromResource.current = true;
         }
       }
@@ -243,9 +259,9 @@ const KuadrantPlanPolicyCreatePage: React.FC = () => {
   const handleYAMLChange = (yamlInput: string) => {
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const parsedYaml = yaml.load(yamlInput) as Record<string, any>;
-      setPolicyName(stringOr(parsedYaml.metadata?.name, ''));
-      const parsedTargetRef = parsedYaml.spec?.targetRef;
+      const parsedYaml = yaml.load(yamlInput) as Record<string, any> | null | undefined;
+      setPolicyName(stringOr(parsedYaml?.metadata?.name, ''));
+      const parsedTargetRef = parsedYaml?.spec?.targetRef;
       if (
         isSupportedTargetRef(
           'PlanPolicy',
@@ -265,19 +281,7 @@ const KuadrantPlanPolicyCreatePage: React.FC = () => {
         // invalid rather than silently submitting a reference the CRD rejects
         setTargetRef({ group: GATEWAY_API_GROUP, kind: 'HTTPRoute', name: '' });
       }
-      setPlans(
-        Array.isArray(parsedYaml.spec?.plans)
-          ? recordArray(parsedYaml.spec.plans).map((plan): Plan => {
-              const limits = asRecord(plan.limits);
-              return {
-                tier: stringOr(plan.tier, ''),
-                predicate: stringOr(plan.predicate, ''),
-                // limit values pass through as typed, for the API to check
-                limits: { ...limits, custom: recordArray(limits.custom) },
-              };
-            })
-          : [{ tier: '', predicate: '', limits: { daily: null } }],
-      );
+      setPlans(normalizePlans(parsedYaml?.spec?.plans));
     } catch (e) {
       console.error(t('Error parsing YAML:'), e);
     }
@@ -478,276 +482,282 @@ const KuadrantPlanPolicyCreatePage: React.FC = () => {
                 )}
 
                 <FormGroup label={t('Plans')} fieldId="plans">
-                  {plans.map((plan, i) => (
-                    <Card key={i} className="pf-u-mb-sm pf-u-p-md" isPlain>
-                      <CardBody>
-                        <Title headingLevel="h3" size="md" className="pf-u-mb-md">
-                          {t('Plan')} {i + 1}
-                        </Title>
-                        <FormGroup label={t('Tier')} isRequired fieldId={`plan-tier-${i}`}>
-                          <TextInput
+                  {plans.map((plan, i) => {
+                    const planLimits = plan.limits ?? {};
+                    return (
+                      <Card key={i} className="pf-u-mb-sm pf-u-p-md" isPlain>
+                        <CardBody>
+                          <Title headingLevel="h3" size="md" className="pf-u-mb-md">
+                            {t('Plan')} {i + 1}
+                          </Title>
+                          <FormGroup label={t('Tier')} isRequired fieldId={`plan-tier-${i}`}>
+                            <TextInput
+                              isRequired
+                              type="text"
+                              id={`plan-tier-${i}`}
+                              value={plan.tier}
+                              onChange={(_event, val) => updatePlan(i, 'tier', val)}
+                              onBlur={() => {
+                                setTierTouched((prev) => ({ ...prev, [i]: true }));
+                                setTierErrors((prev) => ({
+                                  ...prev,
+                                  [i]: validateTier(plan.tier),
+                                }));
+                              }}
+                              validated={
+                                tierTouched[i] && tierErrors[i]
+                                  ? ValidatedOptions.error
+                                  : ValidatedOptions.default
+                              }
+                              placeholder={t('e.g. gold, silver, free')}
+                            />
+                            <FormHelperText>
+                              <HelperText>
+                                <HelperTextItem
+                                  variant={tierTouched[i] && tierErrors[i] ? 'error' : 'default'}
+                                >
+                                  {tierTouched[i] && tierErrors[i]
+                                    ? tierErrors[i]
+                                    : t('Tier name (e.g. gold, silver, free)')}
+                                </HelperTextItem>
+                              </HelperText>
+                            </FormHelperText>
+                          </FormGroup>
+                          <FormGroup
+                            label={t('Predicate')}
                             isRequired
-                            type="text"
-                            id={`plan-tier-${i}`}
-                            value={plan.tier}
-                            onChange={(_event, val) => updatePlan(i, 'tier', val)}
-                            onBlur={() => {
-                              setTierTouched((prev) => ({ ...prev, [i]: true }));
-                              setTierErrors((prev) => ({ ...prev, [i]: validateTier(plan.tier) }));
-                            }}
-                            validated={
-                              tierTouched[i] && tierErrors[i]
-                                ? ValidatedOptions.error
-                                : ValidatedOptions.default
-                            }
-                            placeholder={t('e.g. gold, silver, free')}
-                          />
-                          <FormHelperText>
-                            <HelperText>
-                              <HelperTextItem
-                                variant={tierTouched[i] && tierErrors[i] ? 'error' : 'default'}
-                              >
-                                {tierTouched[i] && tierErrors[i]
-                                  ? tierErrors[i]
-                                  : t('Tier name (e.g. gold, silver, free)')}
-                              </HelperTextItem>
-                            </HelperText>
-                          </FormHelperText>
-                        </FormGroup>
-                        <FormGroup
-                          label={t('Predicate')}
-                          isRequired
-                          fieldId={`plan-predicate-${i}`}
-                          className="pf-u-mt-md"
-                        >
-                          <TextInput
-                            isRequired
-                            type="text"
-                            id={`plan-predicate-${i}`}
-                            value={plan.predicate}
-                            onChange={(_event, val) => updatePlan(i, 'predicate', val)}
-                            onBlur={() => {
-                              setPredicateTouched((prev) => ({ ...prev, [i]: true }));
-                              setPredicateErrors((prev) => ({
-                                ...prev,
-                                [i]: validatePredicate(plan.predicate),
-                              }));
-                            }}
-                            validated={
-                              predicateTouched[i] && predicateErrors[i]
-                                ? ValidatedOptions.error
-                                : ValidatedOptions.default
-                            }
-                            placeholder={t('e.g. auth.identity.tier == "gold"')}
-                          />
-                          <FormHelperText>
-                            <HelperText>
-                              <HelperTextItem
-                                variant={
-                                  predicateTouched[i] && predicateErrors[i] ? 'error' : 'default'
-                                }
-                              >
-                                {predicateTouched[i] && predicateErrors[i]
-                                  ? predicateErrors[i]
-                                  : t("CEL expression to match this plan's subscribers")}
-                              </HelperTextItem>
-                            </HelperText>
-                          </FormHelperText>
-                        </FormGroup>
-                        <FormGroup
-                          label={t('Daily Limit')}
-                          fieldId={`plan-daily-${i}`}
-                          className="pf-u-mt-md"
-                        >
-                          <TextInput
-                            type="text"
-                            id={`plan-daily-${i}`}
-                            value={plan.limits.daily ?? ''}
-                            onChange={(_event, val) => {
-                              if (val === '' || /^\d+$/.test(val)) {
-                                updatePlan(i, 'limits', {
-                                  ...plan.limits,
-                                  daily: val === '' ? null : Number(val),
-                                });
+                            fieldId={`plan-predicate-${i}`}
+                            className="pf-u-mt-md"
+                          >
+                            <TextInput
+                              isRequired
+                              type="text"
+                              id={`plan-predicate-${i}`}
+                              value={plan.predicate}
+                              onChange={(_event, val) => updatePlan(i, 'predicate', val)}
+                              onBlur={() => {
+                                setPredicateTouched((prev) => ({ ...prev, [i]: true }));
+                                setPredicateErrors((prev) => ({
+                                  ...prev,
+                                  [i]: validatePredicate(plan.predicate),
+                                }));
+                              }}
+                              validated={
+                                predicateTouched[i] && predicateErrors[i]
+                                  ? ValidatedOptions.error
+                                  : ValidatedOptions.default
                               }
-                            }}
-                            placeholder="e.g. 1000"
-                          />
-                          <FormHelperText>
-                            <HelperText>
-                              <HelperTextItem>
-                                {t('Maximum requests per day (optional)')}
-                              </HelperTextItem>
-                            </HelperText>
-                          </FormHelperText>
-                        </FormGroup>
-                        <FormGroup
-                          label={t('Weekly Limit')}
-                          fieldId={`plan-weekly-${i}`}
-                          className="pf-u-mt-md"
-                        >
-                          <TextInput
-                            type="text"
-                            id={`plan-weekly-${i}`}
-                            value={plan.limits.weekly ?? ''}
-                            onChange={(_event, val) => {
-                              if (val === '' || /^\d+$/.test(val)) {
-                                updatePlan(i, 'limits', {
-                                  ...plan.limits,
-                                  weekly: val === '' ? null : Number(val),
-                                });
-                              }
-                            }}
-                            placeholder="e.g. 5000"
-                          />
-                          <FormHelperText>
-                            <HelperText>
-                              <HelperTextItem>
-                                {t('Maximum requests per week (optional)')}
-                              </HelperTextItem>
-                            </HelperText>
-                          </FormHelperText>
-                        </FormGroup>
-                        <FormGroup
-                          label={t('Monthly Limit')}
-                          fieldId={`plan-monthly-${i}`}
-                          className="pf-u-mt-md"
-                        >
-                          <TextInput
-                            type="text"
-                            id={`plan-monthly-${i}`}
-                            value={plan.limits.monthly ?? ''}
-                            onChange={(_event, val) => {
-                              if (val === '' || /^\d+$/.test(val)) {
-                                updatePlan(i, 'limits', {
-                                  ...plan.limits,
-                                  monthly: val === '' ? null : Number(val),
-                                });
-                              }
-                            }}
-                            placeholder="e.g. 20000"
-                          />
-                          <FormHelperText>
-                            <HelperText>
-                              <HelperTextItem>
-                                {t('Maximum requests per month (optional)')}
-                              </HelperTextItem>
-                            </HelperText>
-                          </FormHelperText>
-                        </FormGroup>
-                        <FormGroup
-                          label={t('Yearly Limit')}
-                          fieldId={`plan-yearly-${i}`}
-                          className="pf-u-mt-md"
-                        >
-                          <TextInput
-                            type="text"
-                            id={`plan-yearly-${i}`}
-                            value={plan.limits.yearly ?? ''}
-                            onChange={(_event, val) => {
-                              if (val === '' || /^\d+$/.test(val)) {
-                                updatePlan(i, 'limits', {
-                                  ...plan.limits,
-                                  yearly: val === '' ? null : Number(val),
-                                });
-                              }
-                            }}
-                            placeholder="e.g. 100000"
-                          />
-                          <FormHelperText>
-                            <HelperText>
-                              <HelperTextItem>
-                                {t('Maximum requests per year (optional)')}
-                              </HelperTextItem>
-                            </HelperText>
-                          </FormHelperText>
-                        </FormGroup>
-                        <FormGroup
-                          label={t('Custom Limits')}
-                          fieldId={`plan-custom-${i}`}
-                          className="pf-u-mt-md"
-                        >
-                          <FormHelperText>
-                            <HelperText>
-                              <HelperTextItem>
-                                {t('Custom rate limits (limit + time window, e.g. 500 per 1h)')}
-                              </HelperTextItem>
-                            </HelperText>
-                          </FormHelperText>
-                          {(plan.limits.custom || []).map((entry, j) => (
-                            <div
-                              key={j}
-                              className="pf-u-display-flex pf-u-align-items-center pf-u-mt-sm"
-                            >
-                              <TextInput
-                                type="text"
-                                id={`plan-custom-limit-${i}-${j}`}
-                                value={entry.limit}
-                                onChange={(_event, val) => {
-                                  if (val === '' || /^\d+$/.test(val)) {
-                                    const updated = [...(plan.limits.custom || [])];
-                                    updated[j] = {
-                                      ...updated[j],
-                                      limit: val === '' ? 0 : Number(val),
-                                    };
-                                    updatePlan(i, 'limits', { ...plan.limits, custom: updated });
+                              placeholder={t('e.g. auth.identity.tier == "gold"')}
+                            />
+                            <FormHelperText>
+                              <HelperText>
+                                <HelperTextItem
+                                  variant={
+                                    predicateTouched[i] && predicateErrors[i] ? 'error' : 'default'
                                   }
-                                }}
-                                placeholder={t('Limit')}
-                                style={{ width: '120px', marginRight: '8px' }}
-                              />
-                              <TextInput
-                                type="text"
-                                id={`plan-custom-window-${i}-${j}`}
-                                value={entry.window}
-                                onChange={(_event, val) => {
-                                  const updated = [...(plan.limits.custom || [])];
-                                  updated[j] = { ...updated[j], window: val };
-                                  updatePlan(i, 'limits', { ...plan.limits, custom: updated });
-                                }}
-                                placeholder="e.g. 1h, 60s"
-                                style={{ width: '120px', marginRight: '8px' }}
-                              />
-                              <Button
-                                variant="plain"
-                                aria-label={t('Remove custom limit')}
-                                onClick={() => {
-                                  const updated = (plan.limits.custom || []).filter(
-                                    (_, idx) => idx !== j,
-                                  );
-                                  updatePlan(i, 'limits', { ...plan.limits, custom: updated });
-                                }}
+                                >
+                                  {predicateTouched[i] && predicateErrors[i]
+                                    ? predicateErrors[i]
+                                    : t("CEL expression to match this plan's subscribers")}
+                                </HelperTextItem>
+                              </HelperText>
+                            </FormHelperText>
+                          </FormGroup>
+                          <FormGroup
+                            label={t('Daily Limit')}
+                            fieldId={`plan-daily-${i}`}
+                            className="pf-u-mt-md"
+                          >
+                            <TextInput
+                              type="text"
+                              id={`plan-daily-${i}`}
+                              value={planLimits.daily ?? ''}
+                              onChange={(_event, val) => {
+                                if (val === '' || /^\d+$/.test(val)) {
+                                  updatePlan(i, 'limits', {
+                                    ...planLimits,
+                                    daily: val === '' ? null : Number(val),
+                                  });
+                                }
+                              }}
+                              placeholder="e.g. 1000"
+                            />
+                            <FormHelperText>
+                              <HelperText>
+                                <HelperTextItem>
+                                  {t('Maximum requests per day (optional)')}
+                                </HelperTextItem>
+                              </HelperText>
+                            </FormHelperText>
+                          </FormGroup>
+                          <FormGroup
+                            label={t('Weekly Limit')}
+                            fieldId={`plan-weekly-${i}`}
+                            className="pf-u-mt-md"
+                          >
+                            <TextInput
+                              type="text"
+                              id={`plan-weekly-${i}`}
+                              value={planLimits.weekly ?? ''}
+                              onChange={(_event, val) => {
+                                if (val === '' || /^\d+$/.test(val)) {
+                                  updatePlan(i, 'limits', {
+                                    ...planLimits,
+                                    weekly: val === '' ? null : Number(val),
+                                  });
+                                }
+                              }}
+                              placeholder="e.g. 5000"
+                            />
+                            <FormHelperText>
+                              <HelperText>
+                                <HelperTextItem>
+                                  {t('Maximum requests per week (optional)')}
+                                </HelperTextItem>
+                              </HelperText>
+                            </FormHelperText>
+                          </FormGroup>
+                          <FormGroup
+                            label={t('Monthly Limit')}
+                            fieldId={`plan-monthly-${i}`}
+                            className="pf-u-mt-md"
+                          >
+                            <TextInput
+                              type="text"
+                              id={`plan-monthly-${i}`}
+                              value={planLimits.monthly ?? ''}
+                              onChange={(_event, val) => {
+                                if (val === '' || /^\d+$/.test(val)) {
+                                  updatePlan(i, 'limits', {
+                                    ...planLimits,
+                                    monthly: val === '' ? null : Number(val),
+                                  });
+                                }
+                              }}
+                              placeholder="e.g. 20000"
+                            />
+                            <FormHelperText>
+                              <HelperText>
+                                <HelperTextItem>
+                                  {t('Maximum requests per month (optional)')}
+                                </HelperTextItem>
+                              </HelperText>
+                            </FormHelperText>
+                          </FormGroup>
+                          <FormGroup
+                            label={t('Yearly Limit')}
+                            fieldId={`plan-yearly-${i}`}
+                            className="pf-u-mt-md"
+                          >
+                            <TextInput
+                              type="text"
+                              id={`plan-yearly-${i}`}
+                              value={planLimits.yearly ?? ''}
+                              onChange={(_event, val) => {
+                                if (val === '' || /^\d+$/.test(val)) {
+                                  updatePlan(i, 'limits', {
+                                    ...planLimits,
+                                    yearly: val === '' ? null : Number(val),
+                                  });
+                                }
+                              }}
+                              placeholder="e.g. 100000"
+                            />
+                            <FormHelperText>
+                              <HelperText>
+                                <HelperTextItem>
+                                  {t('Maximum requests per year (optional)')}
+                                </HelperTextItem>
+                              </HelperText>
+                            </FormHelperText>
+                          </FormGroup>
+                          <FormGroup
+                            label={t('Custom Limits')}
+                            fieldId={`plan-custom-${i}`}
+                            className="pf-u-mt-md"
+                          >
+                            <FormHelperText>
+                              <HelperText>
+                                <HelperTextItem>
+                                  {t('Custom rate limits (limit + time window, e.g. 500 per 1h)')}
+                                </HelperTextItem>
+                              </HelperText>
+                            </FormHelperText>
+                            {(planLimits.custom || []).map((entry, j) => (
+                              <div
+                                key={j}
+                                className="pf-u-display-flex pf-u-align-items-center pf-u-mt-sm"
                               >
-                                ✕
-                              </Button>
-                            </div>
-                          ))}
-                          <Button
-                            variant="link"
-                            className="pf-u-mt-sm"
-                            onClick={() => {
-                              const updated = [
-                                ...(plan.limits.custom || []),
-                                { limit: 0, window: '' },
-                              ];
-                              updatePlan(i, 'limits', { ...plan.limits, custom: updated });
-                            }}
-                          >
-                            {t('Add Custom Limit')}
-                          </Button>
-                        </FormGroup>
-                        <div className="pf-u-mt-md">
-                          <Button
-                            variant="danger"
-                            onClick={() => removePlan(i)}
-                            isDisabled={plans.length === 1}
-                          >
-                            {t('Remove Plan')}
-                          </Button>
-                        </div>
-                      </CardBody>
-                    </Card>
-                  ))}
+                                <TextInput
+                                  type="text"
+                                  id={`plan-custom-limit-${i}-${j}`}
+                                  value={entry.limit}
+                                  onChange={(_event, val) => {
+                                    if (val === '' || /^\d+$/.test(val)) {
+                                      const updated = [...(planLimits.custom || [])];
+                                      updated[j] = {
+                                        ...updated[j],
+                                        limit: val === '' ? 0 : Number(val),
+                                      };
+                                      updatePlan(i, 'limits', { ...planLimits, custom: updated });
+                                    }
+                                  }}
+                                  placeholder={t('Limit')}
+                                  style={{ width: '120px', marginRight: '8px' }}
+                                />
+                                <TextInput
+                                  type="text"
+                                  id={`plan-custom-window-${i}-${j}`}
+                                  value={entry.window}
+                                  onChange={(_event, val) => {
+                                    const updated = [...(planLimits.custom || [])];
+                                    updated[j] = { ...updated[j], window: val };
+                                    updatePlan(i, 'limits', { ...planLimits, custom: updated });
+                                  }}
+                                  placeholder="e.g. 1h, 60s"
+                                  style={{ width: '120px', marginRight: '8px' }}
+                                />
+                                <Button
+                                  variant="plain"
+                                  aria-label={t('Remove custom limit')}
+                                  onClick={() => {
+                                    const updated = (planLimits.custom || []).filter(
+                                      (_, idx) => idx !== j,
+                                    );
+                                    updatePlan(i, 'limits', { ...planLimits, custom: updated });
+                                  }}
+                                >
+                                  ✕
+                                </Button>
+                              </div>
+                            ))}
+                            <Button
+                              variant="link"
+                              className="pf-u-mt-sm"
+                              onClick={() => {
+                                const updated = [
+                                  ...(planLimits.custom || []),
+                                  { limit: 0, window: '' },
+                                ];
+                                updatePlan(i, 'limits', { ...planLimits, custom: updated });
+                              }}
+                            >
+                              {t('Add Custom Limit')}
+                            </Button>
+                          </FormGroup>
+                          <div className="pf-u-mt-md">
+                            <Button
+                              variant="danger"
+                              onClick={() => removePlan(i)}
+                              isDisabled={plans.length === 1}
+                            >
+                              {t('Remove Plan')}
+                            </Button>
+                          </div>
+                        </CardBody>
+                      </Card>
+                    );
+                  })}
                   <div className="pf-u-mt-md">
                     <Button variant="secondary" onClick={addPlan}>
                       {t('Add Plan')}
